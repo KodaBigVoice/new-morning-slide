@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-11-22T01:00:54Z">
+<meta name="ms-updated" content="2026-12-08T19:53:33Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -68,6 +68,13 @@
 .slide .left { grid-column: 1; grid-row: 3; display: flex; flex-direction: column; gap: 24px; min-height: 0; }
 .slide.no-tt .left { grid-column: 1 / 3; }
 .slide.no-tt .notes .rich { column-count: 2; column-gap: 48px; column-fill: auto; }
+.slide.no-tt .notes.wide .rich { column-count: 1; }
+/* Editing screen, wide box only: two columns or one wide box */
+.slide .col-toggle { display: none; }
+.slide.editor-preview.no-tt .col-toggle { display: inline-flex; position: absolute; top: 22px; right: 22px; z-index: 2; padding: 4px; gap: 4px; background: #fff; border: 3px solid var(--main); border-radius: 14px; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35); }
+.slide .col-toggle button { display: grid; place-items: center; width: 64px; height: 46px; border: 0; border-radius: 9px; background: none; color: var(--main); cursor: pointer; padding: 0; }
+.slide .col-toggle button:hover { background: var(--soft); }
+.slide .col-toggle button.on { background: var(--main); color: #fff; }
 .slide.no-tt .notes .rich li, .slide.no-tt .notes .rich p { break-inside: avoid; }
 .slide .info-value { font-family: var(--display); font-size: 44px; font-weight: 800; line-height: 1.15; min-height: 1.15em; white-space: nowrap; overflow-x: clip; overflow-y: visible; }   /* only trim sideways, so letters like g and y are never cut */
 .slide .notes { flex: 1; min-height: 0; padding: 32px 36px; display: flex; flex-direction: column; gap: 18px; }
@@ -1939,6 +1946,14 @@ function matchdayText(st, date) {
 }
 // Editing screen only: where a box's contents come from, and a button to change it just for your slide
 const srcAttr = (kind, date) => ' data-src="' + kind + '" data-src-iso="' + toISO(date) + '"';
+// Wide What's happening box: notes in two columns, or across the whole box. The icons show which.
+function colToggleHTML(st) {
+  const ico = cols => '<svg width="44" height="30" viewBox="0 0 44 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">' +
+    (cols === 2 ? '<path d="M4 6h15M4 15h15M4 24h11M25 6h15M25 15h15M25 24h11"/>' : '<path d="M4 6h36M4 15h36M4 24h26"/>') + '</svg>';
+  return '<div class="col-toggle" role="group" aria-label="Layout of What’s happening">' +
+    '<button type="button" data-cols="2" class="' + (st.notesWide ? '' : 'on') + '" aria-pressed="' + !st.notesWide + '" title="Two columns">' + ico(2) + '</button>' +
+    '<button type="button" data-cols="1" class="' + (st.notesWide ? 'on' : '') + '" aria-pressed="' + !!st.notesWide + '" title="One wide box">' + ico(1) + '</button></div>';
+}
 function panelHTML(st, day, editor) {
   if (day.panel === 'none') return '';
   if (day.panel === 'free') return freeHTML('side', day.free.side, editor, 'free-side region-side');
@@ -2079,7 +2094,7 @@ function renderSlide(host, st, date, editor) {
         '</div>' +
         '<div class="left' + (wide ? '' : ' region-main') + '">' +
           (day.nview === 'free' ? freeHTML('notes', day.free.notes, editor, 'free-notes region-notes') :
-          '<div class="card notes region-notes">' + hdEl(st, date, 'notes') + splitHTML(st, date, 'notes', 'notes', day.notes, '32,20', editor) + nAt('notes') + '</div>') +
+          '<div class="card notes region-notes' + (st.notesWide ? ' wide' : '') + '">' + hdEl(st, date, 'notes') + (editor ? colToggleHTML(st) : '') + splitHTML(st, date, 'notes', 'notes', day.notes, '32,20', editor) + nAt('notes') + '</div>') +
         '</div>' +
         (day.showTT ? '<div class="card tt region-main">' + hdEl(st, date, 'tt') + timetableHTML(st, day.wd) + '</div>' : '') +
         (day.ttView === 'text' ? '<div class="card other region-main"><div class="heading" data-field="otherTitle">' + esc(day.otherTitle.trim() || 'Other info') + '</div>' + splitHTML(st, date, 'other', 'otherText', day.otherText, '30,18', editor) + nAt('main') + '</div>' : '') +
@@ -3703,6 +3718,8 @@ function srcAction(a, iso) {
   }
 }
 els.preview.addEventListener('click', e => {
+  const colBtn = e.target.closest('[data-cols]');
+  if (colBtn) { endEditNow(); state.notesWide = colBtn.dataset.cols === '1'; changed(); return; }
   const t = e.target.closest('[data-split-toggle]');
   if (t) {
     const box = t.dataset.splitToggle; state.split = state.split || {};
@@ -5039,6 +5056,10 @@ function friendly(e) {
 function busy(form, on) { form.querySelectorAll('button, input, textarea').forEach(b => b.disabled = on); }
 const val = id => ($(id) ? $(id).value.trim() : '');
 const here = () => location.origin + location.pathname;
+// Account emails link to this page through crooket.com/morningslide/…, so the link matches the address the
+// email comes from (crooket.com) and spam filters are happier. crooket.com forwards the rest of the address
+// here unchanged, so each version (v3, v4…) gets its own page back.
+const emailHere = () => (location.hostname === 'morning-slide.netlify.app' ? 'https://crooket.com/morningslide' + location.pathname : here());
 
 async function onSubmit(e) {
   const form = e.target.closest('form[data-form]'); if (!form) return;
@@ -5057,14 +5078,14 @@ async function onSubmit(e) {
       if (!email.endsWith(DOMAIN)) throw new Error('Only ' + DOMAIN + ' addresses can sign up.');
       if (!/^(mr|mrs|miss|ms|mx|dr|prof|rev)\.?\s+\S/i.test(name)) throw new Error('Please put your title first, as on iSAMS, e.g. Mr Joshi or Mrs Smith.');
       if (!initials) throw new Error('Please add your school initials.');
-      const { data, error } = await sb.auth.signUp({ email, password: $('acPw').value, options: { data: { name, initials }, emailRedirectTo: here() } });
+      const { data, error } = await sb.auth.signUp({ email, password: $('acPw').value, options: { data: { name, initials }, emailRedirectTo: emailHere() } });
       if (error) throw error;
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
       sentTo = email; view = 'sent';
     }
     if (kind === 'forgot') {
       const email = val('acEmail').toLowerCase();
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: here() });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: emailHere() });
       if (error) throw error;
       sentTo = email; view = 'resetSent';
     }
