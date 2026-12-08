@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-12-08T20:05:15Z">
+<meta name="ms-updated" content="2026-12-08T20:08:36Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -199,7 +199,7 @@
 .slide .pt { flex: none; background: var(--main); color: #fff; border-radius: 40px; padding: 28px 36px 34px; display: flex; flex-direction: column; gap: 12px; }
 .slide .pt-label { font-size: 30px; font-weight: 600; opacity: 0.9; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slide .dg { display: inline-block; width: var(--dgw, 0.62em); text-align: center; letter-spacing: 0; }
-.slide .dg-sep { display: inline-block; letter-spacing: 0; padding: 0 0.04em; }
+.slide .dg-sep { display: inline-block; letter-spacing: 0; margin: 0 0.01em; }
 .slide .pt-time { font-family: var(--dateFont); font-size: 156px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; text-align: center; font-variant-numeric: tabular-nums;  white-space: nowrap; overflow: hidden;}
 .slide .pt-sub { font-size: 24px; opacity: 0.8; text-align: center; min-height: 1.3em; margin-top: -4px; }
 .slide .pt-bars { display: flex; gap: 10px; }
@@ -2334,7 +2334,7 @@ function widestDigit(el) {
 }
 function setDigits(el, txt) {
   if (!el) return;
-  const w = widestDigit(el).toFixed(3) + 'em';
+  const w = (widestDigit(el) * 0.94).toFixed(3) + 'em';     // a little under the widest digit: snug, still steady
   if (el.dataset.digits === txt && el.style.getPropertyValue('--dgw') === w) return;
   el.dataset.digits = txt;
   el.style.setProperty('--dgw', w);
