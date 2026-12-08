@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-12-08T20:00:53Z">
+<meta name="ms-updated" content="2026-12-08T20:05:15Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -200,7 +200,7 @@
 .slide .pt-label { font-size: 30px; font-weight: 600; opacity: 0.9; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slide .dg { display: inline-block; width: var(--dgw, 0.62em); text-align: center; letter-spacing: 0; }
 .slide .dg-sep { display: inline-block; letter-spacing: 0; padding: 0 0.04em; }
-.slide .pt-time { font-family: var(--dateFont); font-size: 156px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; text-align: center; font-variant-numeric: tabular-nums; }
+.slide .pt-time { font-family: var(--dateFont); font-size: 156px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; text-align: center; font-variant-numeric: tabular-nums;  white-space: nowrap; overflow: hidden;}
 .slide .pt-sub { font-size: 24px; opacity: 0.8; text-align: center; min-height: 1.3em; margin-top: -4px; }
 .slide .pt-bars { display: flex; gap: 10px; }
 .slide .pt-bar { flex: 1 1 0; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
@@ -249,7 +249,7 @@
 .slide .ptm { flex: none; display: flex; align-items: center; gap: 18px; padding: 8px 12px 8px 24px; border-radius: 18px; background: rgba(255, 255, 255, 0.16); }
 .slide.evening .ptm { background: var(--main); color: #fff; }
 .slide .ptm-label { font-size: 28px; font-weight: 600; white-space: nowrap; max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
-.slide .ptm-time { font-family: var(--dateFont); font-size: 52px; font-weight: 700; line-height: 1; padding: 6px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); font-variant-numeric: tabular-nums; }
+.slide .ptm-time { font-family: var(--dateFont); font-size: 52px; font-weight: 700; line-height: 1; padding: 6px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.18); font-variant-numeric: tabular-nums;  white-space: nowrap; overflow: hidden;}
 .video-layer { position: absolute; z-index: 5; border-radius: 10px; overflow: hidden; background: #000; }
 .video-layer iframe { width: 100%; height: 100%; border: 0; display: block; }
 .video-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8%; text-align: center; background: #14171b; color: #fff; font: 600 clamp(14px, 2.2vw, 34px)/1.35 "Atkinson Hyperlegible", sans-serif; }
@@ -2339,6 +2339,15 @@ function setDigits(el, txt) {
   el.dataset.digits = txt;
   el.style.setProperty('--dgw', w);
   el.innerHTML = String(txt).split('').map(ch => /\d/.test(ch) ? '<span class="dg">' + ch + '</span>' : '<span class="dg-sep">' + esc(ch) + '</span>').join('');
+  shrinkToFit(el);
+}
+// Never wrap onto a second line: if the time is wider than its box, make it smaller until it fits
+function shrinkToFit(el) {
+  el.style.fontSize = '';
+  const room = el.clientWidth;
+  if (!room) return;
+  const need = el.scrollWidth;
+  if (need > room + 1) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * room / need * 0.97) + 'px';
 }
 /* Update just the clock, timer and highlighted prep (called several times a second) */
 function paintTimer(slide, st) {
