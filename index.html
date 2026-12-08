@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-12-08T19:53:33Z">
+<meta name="ms-updated" content="2026-12-08T19:56:23Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -198,6 +198,7 @@
 .slide .prep-empty { font-size: 28px; color: var(--muted); }
 .slide .pt { flex: none; background: var(--main); color: #fff; border-radius: 40px; padding: 28px 36px 34px; display: flex; flex-direction: column; gap: 12px; }
 .slide .pt-label { font-size: 30px; font-weight: 600; opacity: 0.9; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide .dg { display: inline-block; width: 0.6em; text-align: center; }
 .slide .pt-time { font-family: var(--dateFont); font-size: 156px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; text-align: center; font-variant-numeric: tabular-nums; }
 .slide .pt-sub { font-size: 24px; opacity: 0.8; text-align: center; min-height: 1.3em; margin-top: -4px; }
 .slide .pt-bars { display: flex; gap: 10px; }
@@ -2317,11 +2318,17 @@ function renderPrep(host, st, date, editor) {
   return slide;
 }
 
+/* Each digit gets a slot of the same width, so a centred time doesn't shuffle sideways as it counts */
+function setDigits(el, txt) {
+  if (!el || el.dataset.t === txt) return;
+  el.dataset.t = txt;
+  el.innerHTML = String(txt).split('').map(ch => /\d/.test(ch) ? '<span class="dg">' + ch + '</span>' : esc(ch)).join('');
+}
 /* Update just the clock, timer and highlighted prep (called several times a second) */
 function paintTimer(slide, st) {
   if (!slide || !slide.classList.contains('prep')) return;
   const now = Date.now();
-  slide.querySelectorAll('.pt-clock, .pt-bigclock').forEach(clock => { const c = clockText(new Date(now)); if (clock.textContent !== c) clock.textContent = c; });
+  slide.querySelectorAll('.pt-clock, .pt-bigclock').forEach(clock => setDigits(clock, clockText(new Date(now))));
   const v = timerView(timer, planOf(st, slide.dataset.wd), now);
   slide.querySelectorAll('.prep-row').forEach(r => {
     const seg = +r.dataset.seg, isNow = seg >= 0 && seg === v.hl, isDone = seg >= 0 && seg < v.done && seg !== v.hl;
@@ -2334,12 +2341,12 @@ function paintTimer(slide, st) {
     const lbl = v.sub || (v.label && v.label !== 'Add prep times' ? v.label.split(' · ')[0] : '');
     const a = mini.querySelector('.ptm-label'), b = mini.querySelector('.ptm-time');
     if (a.textContent !== lbl) a.textContent = lbl;
-    if (b.textContent !== v.time) b.textContent = v.time;
+    setDigits(b, v.time);
   }
   const pt = slide.querySelector('.pt:not(.clock-only)');
   if (!pt) return;
   const set = (sel, txt) => { const e = pt.querySelector(sel); if (e.textContent !== txt) e.textContent = txt; };
-  set('.pt-label', v.label); set('.pt-time', v.time); set('.pt-sub', v.sub);
+  set('.pt-label', v.label); setDigits(pt.querySelector('.pt-time'), v.time); set('.pt-sub', v.sub);
   const bars = pt.querySelector('.pt-bars');
   const sig = v.bars.map(b => b.flex).join(',');
   if (bars.dataset.sig !== sig) {
