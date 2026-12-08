@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-12-08T20:08:36Z">
+<meta name="ms-updated" content="2026-12-08T21:15:00Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -1916,6 +1916,8 @@ function matchdayText(st, date) {
   const meetOn = !!st.matchMeet;
   const teams = data.teams.filter(t => (t.years || []).includes(year));
   if (!teams.length) return '';
+  // Notes the Director of Sport added under a door and lunch time: only those where this year group queues
+  const notes = (Array.isArray(data.notes) ? data.notes : []).filter(n => n && n.text && teams.some(t => t.time === n.time && t.door === n.door));
   const GORDER = { Boys: 0, Girls: 1, Mixed: 2 };
   const cats = [];
   teams.forEach(t => {
@@ -1944,6 +1946,7 @@ function matchdayText(st, date) {
       else if (meetOn && !g.away && g.start) out.push('  - Start @ ' + g.start);
     });
   });
+  notes.forEach(n => out.push('- **Note (' + n.door + ', ' + n.time + '):** ' + String(n.text).replace(/\s*\n\s*/g, ' ')));
   return out.join('\n');
 }
 // Editing screen only: where a box's contents come from, and a button to change it just for your slide
