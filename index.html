@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-12-08T19:56:23Z">
+<meta name="ms-updated" content="2026-12-08T20:00:53Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -198,7 +198,8 @@
 .slide .prep-empty { font-size: 28px; color: var(--muted); }
 .slide .pt { flex: none; background: var(--main); color: #fff; border-radius: 40px; padding: 28px 36px 34px; display: flex; flex-direction: column; gap: 12px; }
 .slide .pt-label { font-size: 30px; font-weight: 600; opacity: 0.9; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slide .dg { display: inline-block; width: 0.6em; text-align: center; }
+.slide .dg { display: inline-block; width: var(--dgw, 0.62em); text-align: center; letter-spacing: 0; }
+.slide .dg-sep { display: inline-block; letter-spacing: 0; padding: 0 0.04em; }
 .slide .pt-time { font-family: var(--dateFont); font-size: 156px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; text-align: center; font-variant-numeric: tabular-nums; }
 .slide .pt-sub { font-size: 24px; opacity: 0.8; text-align: center; min-height: 1.3em; margin-top: -4px; }
 .slide .pt-bars { display: flex; gap: 10px; }
@@ -2319,10 +2320,25 @@ function renderPrep(host, st, date, editor) {
 }
 
 /* Each digit gets a slot of the same width, so a centred time doesn't shuffle sideways as it counts */
+// The slot is the width of the font's widest digit, measured once per font and size.
+const digitW = {};
+function widestDigit(el) {
+  const cs = getComputedStyle(el), font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+  if (!digitW[font]) {
+    const c = (widestDigit.c = widestDigit.c || document.createElement('canvas').getContext('2d'));
+    c.font = font;
+    const px = parseFloat(cs.fontSize) || 1;
+    digitW[font] = Math.max(...'0123456789'.split('').map(d => c.measureText(d).width)) / px;
+  }
+  return digitW[font];
+}
 function setDigits(el, txt) {
-  if (!el || el.dataset.t === txt) return;
-  el.dataset.t = txt;
-  el.innerHTML = String(txt).split('').map(ch => /\d/.test(ch) ? '<span class="dg">' + ch + '</span>' : esc(ch)).join('');
+  if (!el) return;
+  const w = widestDigit(el).toFixed(3) + 'em';
+  if (el.dataset.digits === txt && el.style.getPropertyValue('--dgw') === w) return;
+  el.dataset.digits = txt;
+  el.style.setProperty('--dgw', w);
+  el.innerHTML = String(txt).split('').map(ch => /\d/.test(ch) ? '<span class="dg">' + ch + '</span>' : '<span class="dg-sep">' + esc(ch) + '</span>').join('');
 }
 /* Update just the clock, timer and highlighted prep (called several times a second) */
 function paintTimer(slide, st) {
