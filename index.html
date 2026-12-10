@@ -2,7 +2,7 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="ms-updated" content="2026-12-08T21:15:00Z">
+<meta name="ms-updated" content="2026-12-10T17:23:16Z">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Morning Slide</title>
@@ -607,6 +607,7 @@ button.bb-stat:hover b { text-decoration: underline; }
 .bb-stat .v.muted { color: #9FB2C7; }
 .bottombar:has(#timerGroup:not([hidden])) .bb-status, .bottombar:has(#videoGroup:not([hidden])) .bb-status { display: none; }
 @media (max-width: 1180px) { #bbBuild { display: none; } }
+@media (max-width: 1600px) { .bottombar:has(#projStatus.on) #bbBuild { display: none; } }
 .bb-split { position: relative; display: inline-flex; }
 .bb-split .bb-dl { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 8px 0 0 8px; padding: 0 0.65rem; height: 34px; }
 .bb-split .bb-caret { border-radius: 0 8px 8px 0; border-left: 0; width: 28px; height: 34px; padding: 0; display: grid; place-items: center; }
@@ -764,6 +765,9 @@ button.bb-stat:hover b { text-decoration: underline; }
 .modal h3 { margin: 0 0 0.4rem; font-family: var(--disp); font-size: 1.15rem; }
 .modal p { margin: 0 0 1rem; color: var(--slate); }
 .modal.dp, .modal.sync { max-width: 33rem; }
+.proj-ask { position: fixed; left: 50%; bottom: 140px; transform: translateX(-50%); z-index: 260; display: flex; flex-direction: column; gap: 6px; width: min(30rem, calc(100vw - 32px)); padding: 0.9rem 1rem; border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 18px 40px -14px rgba(28, 48, 72, 0.55); border: 1px solid var(--line); }
+.proj-ask > span { color: var(--slate); font-size: 0.92rem; }
+.proj-ask .row { margin-top: 4px; }
 .modal.music-ed { max-width: 40rem; width: 100%; max-height: calc(100vh - 2rem); display: flex; flex-direction: column; padding-bottom: 0; }
 .modal.music-ed .me-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -1.4rem; padding: 0 1.4rem 0.6rem; }
 .modal.music-ed .people thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
@@ -1170,6 +1174,11 @@ body.slide-only { background: #eaf2fa; overflow: hidden; }
       <section class="setsec" data-sec="prep" hidden>
         <h2>Prep</h2>
         <div class="card2">
+          <h3>Switching to the prep slide</h3>
+          <label class="check"><input type="checkbox" id="autoPrep"><span>After 9:00, switch to the prep slide by itself</span></label>
+          <p class="hint" style="margin:0">Turn this off to stay on the morning slide all day. It still moves on to the next day’s morning slide by itself, and you can open the prep slide any time with the Morning / Prep switch.</p>
+        </div>
+        <div class="card2">
           <h3>Choose your morning prep day(s)</h3>
           <div class="daychips" id="mpDays"></div>
           <p class="hint">On these days prep happens in the morning: the prep slide shows today’s notes and music lessons, and there’s no evening prep.</p>
@@ -1313,6 +1322,11 @@ body.slide-only { background: #eaf2fa; overflow: hidden; }
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="stage" id="stage" hidden></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="proj-ask" id="projAsk" hidden role="dialog" aria-labelledby="projAskTitle">
+  <b id="projAskTitle">Change the projector too?</b>
+  <span id="projAskText"></span>
+  <div class="row"><button type="button" class="btn small strong" id="projAskYes">Change projected slide</button><button type="button" class="btn small" id="projAskNo">Just on my screen</button></div>
+</div>
 <div class="modal-back" id="askBox" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
     <h3 id="askTitle"></h3>
@@ -1451,7 +1465,8 @@ function defaultState() {
     prepFree: per('off'),                // prep slide freestyle every <weekday>: 'off' | 'bottom' | 'whole'
     recentImages: [],                    // the 10 most recent pictures: [{ id, name, gif }] (the files live in IndexedDB)
     teacherInitial: true,
-    matchMeet: false,                    // matchday lunch lines also give each team's meet time
+    matchMeet: false,
+    autoPrep: true,                      // after 9:00 the app moves to the prep slide by itself                    // matchday lunch lines also give each team's meet time
     headings: { all: {}, day: {} },      // your own headings: { all: { key: text }, day: { FRI: { key: text } } } (just-today ones live in overrides)
     other: per(''), otherTitle: per(''), // the middle "Other info" box
     oneoff: {},                          // { date: { notes, info, lunch, other, prepInfo } }: "just this <weekday>" announcements
@@ -2620,7 +2635,7 @@ function autoTarget(now) {
   const mins = now.getHours() * 60 + now.getMinutes();
   if (now.getDay() === 0) return { mode: 'morning', date: toISO(schoolDay(now)) };
   if (mins >= 17 * 60 + 30) return { mode: 'morning', date: toISO(nextSchoolDay(now)) };
-  if (mins >= 9 * 60 && hasEveningPrep(state, now)) return { mode: 'prep', date: toISO(now) };
+  if (mins >= 9 * 60 && state.autoPrep !== false && hasEveningPrep(state, now)) return { mode: 'prep', date: toISO(now) };
   return { mode: 'morning', date: toISO(now) };
 }
 const startTarget = autoTarget(new Date());
@@ -2734,7 +2749,7 @@ function setMode(m) {
   endEditNow(); hideZone();
   refreshUi(); renderAll();
 }
-$('modeSwitch').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== editMode) setMode(b.dataset.m); });
+$('modeSwitch').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.m !== editMode) { setMode(b.dataset.m); askProjector(); } });
 
 function setDate(d) {
   if (typeof refreshHdUi === 'function') setTimeout(refreshHdUi, 0);
@@ -2743,7 +2758,7 @@ function setDate(d) {
   scopePending = {};
   ttDay = wdOf(viewDate);
   endEditNow(); hideZone();
-  refreshUi(); renderAll();
+  refreshUi(); renderAll(); askProjector();
 }
 
 function refreshWeek() {
@@ -4236,6 +4251,7 @@ function refreshSetupForm() {
 $('formSelect').addEventListener('change', () => { state.form = $('formSelect').value; changed(); refreshSetupForm(); });
 $('teacherInitial').addEventListener('change', () => { state.teacherInitial = $('teacherInitial').checked; changed(); });
 $('matchMeet').addEventListener('change', () => { state.matchMeet = $('matchMeet').checked; changed(); });
+$('autoPrep').addEventListener('change', () => { state.autoPrep = $('autoPrep').checked; lastAutoKey = autoTarget(new Date()).mode + autoTarget(new Date()).date; changed(); });
 function refreshPupils() {
   const src = lessonSource(state, schoolDay(new Date())), form = state.form;
   const W = (musicCache && musicCache.weeks) || {};
@@ -4243,6 +4259,7 @@ function refreshPupils() {
   const L = src && src.rows.length ? { rows: src.rows } : any.length ? { rows: any } : null;   // this week's pupils, or any week's while it isn't in
   $('teacherInitial').checked = state.teacherInitial !== false;
   $('matchMeet').checked = !!state.matchMeet;
+  $('autoPrep').checked = state.autoPrep !== false;
   $('pupilsWrap').hidden = !(L && form);
   if (!L || !form) return;
   const saved = (state.prefNames || {})[form] || {};
@@ -4576,8 +4593,8 @@ let slideWin = null;
 let renderTimer = null, pendingFull = false;
 const isPresenting = () => (slideWin && !slideWin.closed) || !els.stage.hidden;
 function renderAll(opts = {}) {
-  // When nothing's on the projector, or it's showing the same kind of slide, it follows what you're editing
-  if (!isPresenting() || proj.mode === editMode) proj = { mode: editMode, date: toISO(viewDate) };
+  // When nothing's on the projector it follows what you're editing; while presenting it stays put unless you say so
+  if (!isPresenting()) proj = { mode: editMode, date: toISO(viewDate) };
   const a = document.activeElement, typing = !!(a && els.preview.contains(a) && a.closest('[data-field]'));
   if (opts.forcePreview || (!opts.keepPreview && !typing)) {
     renderView(els.preview, state, editMode, viewDate, true);
@@ -4780,7 +4797,15 @@ function updatePresenting() {
   $('projSwap').hidden = !on || (proj.mode === editMode && proj.date === toISO(viewDate));
   refreshVideoUi();
 }
-$('projSwap').addEventListener('click', () => { proj = { mode: editMode, date: toISO(viewDate) }; renderAll(); });
+$('projSwap').addEventListener('click', () => { proj = { mode: editMode, date: toISO(viewDate) }; $('projAsk').hidden = true; renderAll(); });
+// Moving to another day, or Morning/Prep, while presenting: change the projector too, or just this screen?
+function askProjector() {
+  if (!isPresenting() || (proj.mode === editMode && proj.date === toISO(viewDate))) { $('projAsk').hidden = true; return; }
+  $('projAskText').innerHTML = 'The projector is showing <b>' + esc(describe(proj)) + '</b>. You’ve moved to <b>' + esc(describe({ mode: editMode, date: toISO(viewDate) })) + '</b>.';
+  $('projAsk').hidden = false;
+}
+$('projAskYes').addEventListener('click', () => { $('projAsk').hidden = true; proj = { mode: editMode, date: toISO(viewDate) }; renderAll(); updatePresenting(); });
+$('projAskNo').addEventListener('click', () => { $('projAsk').hidden = true; });
 setInterval(updatePresenting, 1000);
 window.addEventListener('resize', () => { if (!els.stage.hidden) scaleInto(els.stage); });
 $('presentBtn').addEventListener('click', present);
